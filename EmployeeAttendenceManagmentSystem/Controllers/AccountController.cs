@@ -55,9 +55,10 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
 
             int userId;
             string fullName, department = null;
+            string actualRole = role;          // for staff accounts: "Admin" or "SuperAdmin" from the Users table
             bool usingDefault = false;
             bool valid = asAdmin
-                ? TryAdminLogin(code, model.Password, out userId, out fullName)
+                ? TryAdminLogin(code, model.Password, out userId, out fullName, out actualRole)
                 : TryEmployeeLogin(code, model.Password, out userId, out fullName, out department, out usingDefault);
 
             if (!valid)
@@ -71,6 +72,7 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
             }
 
             ClearFailures(role, code);
+            role = actualRole;                 // Admin or SuperAdmin
 
             FormsAuthentication.SetAuthCookie(code, model.RememberMe);
             Session["UserId"] = userId;
@@ -138,7 +140,7 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
         }
 
         // =====================================================================
-        //  CHANGE PASSWORD  (signed-in Admin or Employee)
+        //  CHANGE PASSWORD  (signed-in SuperAdmin, Admin or Employee)
         // =====================================================================
 
         // GET: /Account/ChangePassword
@@ -180,10 +182,11 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
             }
 
             bool currentOk;
-            if (role == UserRoles.Admin)
+            if (role == UserRoles.Admin || role == UserRoles.SuperAdmin)
             {
                 var admin = _db.Users.FirstOrDefault(u =>
-                    u.EmployeeCode == code && u.Role == UserRoles.Admin && u.IsActive);
+                    u.EmployeeCode == code && u.IsActive &&
+                    (u.Role == UserRoles.Admin || u.Role == UserRoles.SuperAdmin));
 
                 currentOk = admin != null && admin.Password == model.CurrentPassword;
                 if (currentOk)
@@ -273,13 +276,14 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
         //  helpers
         // =====================================================================
 
-        // ---------- Admin: Users table in the attendance database ----------
-        private bool TryAdminLogin(string code, string password, out int id, out string name)
+        // ---------- Admin / SuperAdmin: Users table in the attendance database ----------
+        private bool TryAdminLogin(string code, string password, out int id, out string name, out string role)
         {
-            id = 0; name = null;
+            id = 0; name = null; role = null;
 
             var admin = _db.Users.FirstOrDefault(u =>
-                u.EmployeeCode == code && u.Role == UserRoles.Admin && u.IsActive);
+                u.EmployeeCode == code && u.IsActive &&
+                (u.Role == UserRoles.Admin || u.Role == UserRoles.SuperAdmin));
 
             if (admin == null || admin.Password != password)
                 return false;
@@ -289,6 +293,7 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
 
             id = admin.Id;
             name = admin.FullName;
+            role = admin.Role;
             return true;
         }
 
@@ -350,6 +355,9 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
 
         private ActionResult RedirectToDashboard(string role)
         {
+            if (role == UserRoles.SuperAdmin)
+                return RedirectToAction("Index", "SuperAdminDashboard");
+
             if (role == UserRoles.Admin)
                 return RedirectToAction("Index", "AdminDashboard");
 

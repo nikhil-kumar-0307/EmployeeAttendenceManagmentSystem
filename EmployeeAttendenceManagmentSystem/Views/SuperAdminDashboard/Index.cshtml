@@ -1,0 +1,44 @@
+﻿@model EmployeeAttendenceManagmentSystem.Models.ViewModels.SuperAdminHomeVm
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "Super admin";
+    ViewBag.Crumb = "Home";
+}
+
+<section class="page-head">
+    <div>
+        <h2>Welcome, @Model.DisplayName</h2>
+        <p class="person">Company-wide view of attendance, reporting lines and admin accounts.</p>
+    </div>
+</section>
+
+<div class="sa-links">
+    <a class="btn-primary" href="@Url.Action("Attendance", "SuperAdminDashboard")">All attendance</a>
+    <a class="btn-small btn-solid" href="@Url.Action("Assignments", "AdminDashboard")">Assign subordinates</a>
+    <a class="btn-small btn-solid" href="@Url.Action("ResetPasswords", "AdminDashboard")">Reset passwords</a>
+    <a class="btn-small btn-solid" href="@Url.Action("Admins", "SuperAdminDashboard")">Admin accounts</a>
+</div>
+
+<section class="panel block">
+    <div class="panel-head"><h3>Today, @Model.Date.ToString("dd MMM yyyy")</h3></div>
+    <div class="panel-body">
+        <div class="sa-grid">
+            <a class="sa-stat" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Present" })"><div class="n">@Model.Present</div><div class="l">Present</div></a>
+            <a class="sa-stat" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Absent" })"><div class="n">@Model.Absent</div><div class="l">Absent</div></a>
+            <a class="sa-stat" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Weekly Off" })"><div class="n">@Model.WeeklyOff</div><div class="l">Weekly off</div></a>
+            <a class="sa-stat" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Not marked" })"><div class="n">@Model.NotMarked</div><div class="l">Not marked</div></a>
+        </div>
+    </div>
+</section>
+
+<section class="panel block">
+    <div class="panel-head"><h3>Organisation</h3></div>
+    <div class="panel-body">
+        <div class="sa-grid">
+            <div class="sa-stat"><div class="n">@Model.EmployeeCount</div><div class="l">Employees</div></div>
+            <div class="sa-stat"><div class="n">@Model.ManagerCount</div><div class="l">Managers with a team</div></div>
+            <div class="sa-stat"><div class="n">@Model.AssignedCount</div><div class="l">Employees with a manager</div></div>
+            <div class="sa-stat"><div class="n">@Model.AdminCount</div><div class="l">Active admins</div></div>
+        </div>
+    </div>
+</section>

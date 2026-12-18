@@ -1,0 +1,118 @@
+﻿@model EmployeeAttendenceManagmentSystem.Models.ViewModels.AllAttendanceVm
+@using EmployeeAttendenceManagmentSystem.Models
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "All attendance";
+    ViewBag.Crumb = "All attendance";
+    Func<string, string> ini = n => string.IsNullOrWhiteSpace(n) ? "?" : n.Trim().Substring(0, 1).ToUpper();
+    var dateText = Model.Date.ToString("yyyy-MM-dd");
+}
+
+<section class="page-head">
+    <div>
+        <a class="back-link" href="@Url.Action("Index", "SuperAdminDashboard")">&larr; Back to home</a>
+        <h2>Attendance of all employees</h2>
+        <p class="person">@Model.Date.ToString("dddd, dd MMM yyyy")</p>
+    </div>
+</section>
+
+<section class="panel block">
+    <div class="panel-head"><h3>Filter</h3></div>
+    <div class="panel-body">
+        <form method="get" class="sa-filter">
+            <div>
+                <label for="date">Date</label>
+                <input type="date" id="date" name="date" value="@dateText" />
+            </div>
+            <div>
+                <label for="q">Name or employee number</label>
+                <input type="text" id="q" name="q" value="@Model.Query" placeholder="Search" />
+            </div>
+            <div>
+                <label for="dept">Department</label>
+                <select id="dept" name="dept">
+                    <option value="">All departments</option>
+                    @foreach (var d in Model.Departments)
+                    {
+                        <option value="@d" @(d == Model.Department ? "selected" : "")>@d</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="">All</option>
+                    <option value="@AttendanceStatus.Present" @(Model.StatusFilter == AttendanceStatus.Present ? "selected" : "")>Present</option>
+                    <option value="@AttendanceStatus.Absent" @(Model.StatusFilter == AttendanceStatus.Absent ? "selected" : "")>Absent</option>
+                    <option value="@AttendanceStatus.WeeklyOff" @(Model.StatusFilter == AttendanceStatus.WeeklyOff ? "selected" : "")>Weekly off</option>
+                    <option value="@AttendanceStatus.NotMarked" @(Model.StatusFilter == AttendanceStatus.NotMarked ? "selected" : "")>Not marked</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-primary">Apply</button>
+            <a class="btn-small" href="@Url.Action("Attendance", "SuperAdminDashboard")">Clear</a>
+        </form>
+
+        <div class="sa-grid">
+            <div class="sa-stat"><div class="n">@Model.Everyone</div><div class="l">Employees</div></div>
+            <div class="sa-stat"><div class="n">@Model.Present</div><div class="l">Present</div></div>
+            <div class="sa-stat"><div class="n">@Model.Absent</div><div class="l">Absent</div></div>
+            <div class="sa-stat"><div class="n">@Model.WeeklyOff</div><div class="l">Weekly off</div></div>
+            <div class="sa-stat"><div class="n">@Model.NotMarked</div><div class="l">Not marked</div></div>
+        </div>
+    </div>
+</section>
+
+<section class="panel block">
+    <div class="panel-head"><h3>Employees</h3><span class="count-chip">@Model.TotalCount</span></div>
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty">No employee matches these filters.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Employee</th><th>Designation</th><th>Department</th><th>Status</th><th>In</th><th>Out</th><th>Hours</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td>
+                                <div class="person-cell">
+                                    <span class="avatar">@ini(r.Name)</span>
+                                    <div><div class="p-name">@r.Name</div><div class="p-sub">Emp. No @r.EmployeeNo</div></div>
+                                </div>
+                            </td>
+                            <td>@r.Designation</td>
+                            <td>@r.Department</td>
+                            <td><span class="badge b-@r.StatusClass">@r.Status</span></td>
+                            <td>@r.InText</td>
+                            <td>@r.OutText</td>
+                            <td>@r.HoursText</td>
+                            <td class="td-right"><a class="btn-small" href="@Url.Action("EmployeeMonthly", "SuperAdminDashboard", new { employeeNo = r.EmployeeNo })">Monthly</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        if (Model.TotalPages > 1)
+        {
+            <div class="panel-body">
+                <div class="sa-pager">
+                    @if (Model.Page > 1)
+                    {
+                        <a class="btn-small" href="@Url.Action("Attendance", "SuperAdminDashboard", new { date = dateText, q = Model.Query, dept = Model.Department, status = Model.StatusFilter, page = Model.Page - 1 })">&larr; Previous</a>
+                    }
+                    <span class="muted">Page @Model.Page of @Model.TotalPages</span>
+                    @if (Model.Page < Model.TotalPages)
+                    {
+                        <a class="btn-small" href="@Url.Action("Attendance", "SuperAdminDashboard", new { date = dateText, q = Model.Query, dept = Model.Department, status = Model.StatusFilter, page = Model.Page + 1 })">Next &rarr;</a>
+                    }
+                </div>
+            </div>
+        }
+    }
+</section>

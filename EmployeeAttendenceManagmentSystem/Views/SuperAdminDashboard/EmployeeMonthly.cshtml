@@ -1,0 +1,64 @@
+﻿@model EmployeeAttendenceManagmentSystem.Models.ViewModels.MonthlyAttendanceVm
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "Monthly attendance";
+    ViewBag.Crumb = "All attendance";
+    var cycleStart = Model.Month.AddMonths(-1).AddDays(15);
+    var cycleEnd = Model.Month.AddDays(14);
+    var prev = Model.Month.AddMonths(-1).ToString("yyyy-MM");
+    var next = Model.Month.AddMonths(1).ToString("yyyy-MM");
+    var subtitle = string.Join(", ", new[] { Model.Designation, Model.Department }.Where(x => !string.IsNullOrEmpty(x)));
+}
+
+<a class="back-link back-spaced" href="@Url.Action("Attendance", "SuperAdminDashboard")">&larr; Back to all attendance</a>
+
+<section class="page-head">
+    <div>
+        <h2>@Model.EmployeeName</h2>
+        <p class="person">
+            Emp. No @Model.EmployeeNo
+            @if (subtitle.Length > 0)
+            {
+                <span>| @subtitle</span>
+            }
+        </p>
+        <p class="person">@cycleStart.ToString("dd MMM yyyy") to @cycleEnd.ToString("dd MMM yyyy")</p>
+    </div>
+</section>
+
+<div class="sa-links">
+    <a class="btn-small" href="@Url.Action("EmployeeMonthly", "SuperAdminDashboard", new { employeeNo = Model.EmployeeNo, month = prev })">&larr; @Model.Month.AddMonths(-1).ToString("MMM yyyy")</a>
+    <strong>@Model.Month.ToString("MMMM yyyy")</strong>
+    <a class="btn-small" href="@Url.Action("EmployeeMonthly", "SuperAdminDashboard", new { employeeNo = Model.EmployeeNo, month = next })">@Model.Month.AddMonths(1).ToString("MMM yyyy") &rarr;</a>
+</div>
+
+<div class="sa-grid">
+    <div class="sa-stat"><div class="n">@Model.Present</div><div class="l">Present</div></div>
+    <div class="sa-stat"><div class="n">@Model.Absent</div><div class="l">Absent</div></div>
+    <div class="sa-stat"><div class="n">@Model.WeeklyOff</div><div class="l">Weekly off</div></div>
+    <div class="sa-stat"><div class="n">@Model.NotMarked</div><div class="l">Not marked</div></div>
+</div>
+
+<section class="panel block">
+    <div class="panel-head"><h3>Daily record</h3><span class="count-chip">@Model.Rows.Count</span></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Date</th><th>Status</th><th>In</th><th>Out</th><th>Hours</th><th>Punches</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td>@r.Date.ToString("ddd, dd MMM yyyy")</td>
+                        <td><span class="badge b-@r.StatusClass">@r.Status</span></td>
+                        <td>@r.InText</td>
+                        <td>@r.OutText</td>
+                        <td>@r.HoursText</td>
+                        <td>@r.Punches</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,111 @@
+﻿/* =====================================================================
+   Super admin pages  (Views/SuperAdminDashboard/*)
+   Uses the colour variables defined in _PortalLayout.cshtml
+   (--ink, --muted, --line, --blue); the fallbacks are the same colours.
+   ===================================================================== */
+
+/* ---------- stat cards ---------- */
+.sa-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.sa-stat {
+	display: block;
+	background: #fff;
+	border: 1px solid var(--line, #e1e7f0);
+	border-radius: 10px;
+	padding: 14px 16px;
+	color: var(--ink, #14213d);
+}
+
+a.sa-stat:hover {
+	border-color: var(--blue, #1d7fd6);
+	box-shadow: 0 2px 10px rgba(10, 42, 74, .08);
+}
+
+.sa-stat .n {
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1.1;
+}
+
+.sa-stat .l {
+	font-size: 13px;
+	color: var(--muted, #64708a);
+	margin-top: 4px;
+}
+
+/* ---------- filter bar and forms ---------- */
+.sa-filter,
+.sa-form {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: flex-end;
+}
+
+.sa-filter {
+	margin-bottom: 14px;
+}
+
+	.sa-filter label,
+	.sa-form label {
+		display: block;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--muted, #64708a);
+		margin-bottom: 4px;
+	}
+
+	.sa-filter input,
+	.sa-filter select,
+	.sa-form input,
+	.sa-inline input {
+		padding: 8px 10px;
+		border: 1px solid var(--line, #e1e7f0);
+		border-radius: 8px;
+		background: #fff;
+		color: var(--ink, #14213d);
+		font: inherit;
+	}
+
+		.sa-filter input:focus,
+		.sa-filter select:focus,
+		.sa-form input:focus,
+		.sa-inline input:focus {
+			outline: 0;
+			border-color: var(--blue, #1d7fd6);
+			box-shadow: 0 0 0 3px rgba(29, 127, 214, .15);
+		}
+
+/* ---------- small helpers ---------- */
+.sa-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+	margin-bottom: 18px;
+}
+
+.sa-pager {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: flex-end;
+	margin-top: 14px;
+}
+
+.sa-inline {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+}
+
+	.sa-inline input {
+		padding: 5px 8px;
+		border-radius: 6px;
+		width: 130px;
+	}

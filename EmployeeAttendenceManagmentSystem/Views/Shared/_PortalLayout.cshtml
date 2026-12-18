@@ -1,6 +1,8 @@
 ﻿@{
     var role = Session["Role"] as string;
+    var isSuperAdmin = role == "SuperAdmin";
     var isAdmin = role == "Admin";
+    var isStaff = isSuperAdmin || isAdmin;      // Admin or SuperAdmin
     var fullName = Session["FullName"] as string;
     var initial = string.IsNullOrWhiteSpace(fullName) ? "?" : fullName.Trim().Substring(0, 1).ToUpper();
 
@@ -8,7 +10,16 @@
     var action = (string)ViewContext.RouteData.Values["action"];
 
     // Navigation tabs depend on who is signed in
-    var tabs = isAdmin
+    var tabs = isSuperAdmin
+        ? new[]
+        {
+            new { Label = "Home", Controller = "SuperAdminDashboard", Action = "Index", Match = new[] { "Index" } },
+            new { Label = "All attendance", Controller = "SuperAdminDashboard", Action = "Attendance", Match = new[] { "Attendance", "EmployeeMonthly" } },
+            new { Label = "Assign subordinates", Controller = "AdminDashboard", Action = "Assignments", Match = new[] { "Assignments", "Manage", "Add", "Remove" } },
+            new { Label = "Reset passwords", Controller = "AdminDashboard", Action = "ResetPasswords", Match = new[] { "ResetPasswords", "ResetPassword" } },
+            new { Label = "Admin accounts", Controller = "SuperAdminDashboard", Action = "Admins", Match = new[] { "Admins", "AddAdmin", "ToggleAdmin", "ResetAdminPassword" } }
+                }
+        : isAdmin
         ? new[]
         {
             new { Label = "Home", Controller = "AdminDashboard", Action = "Index", Match = new[] { "Index" } },
@@ -29,6 +40,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewBag.Title | Employee Attendance Management System</title>
     <link href="~/Content/portal.css" rel="stylesheet" />
+    <link href="~/Content/superadmin.css" rel="stylesheet" />
 
     <style>
         /* ===== Layout chrome (header, navigation bar, footer) ===== */
@@ -396,7 +408,7 @@
 </head>
 <body>
 
-    
+
 
     <!-- ===== Main header: logo | plant name | logo ===== -->
     <header class="masthead">
@@ -424,7 +436,8 @@
             <nav class="tabs" aria-label="Main">
                 @foreach (var t in tabs)
                 {
-                    var active = Array.IndexOf(t.Match, action) >= 0;
+                    // match the controller too, so "Index" of one controller does not light up another's Home tab
+                    var active = t.Controller == controller && Array.IndexOf(t.Match, action) >= 0;
                     <a class="tab @(active ? "active" : "")" href="@Url.Action(t.Action, t.Controller)" @(active ? "aria-current=page" : "")>@t.Label</a>
                 }
             </nav>
@@ -432,9 +445,18 @@
             <div class="user-area">
                 <span class="user-avatar" aria-hidden="true">@initial</span>
                 <div class="user-chip">
-                    <strong>@fullName @if (isAdmin)
-                    {<span class="role-chip">Admin</span>}</strong>
-                    <small>@(isAdmin ? "Admin ID" : "Emp. No") @Session["EmployeeCode"]</small>
+                    <strong>
+                        @fullName
+                        @if (isSuperAdmin)
+                        {
+                            <span class="role-chip">Super admin</span>
+                        }
+                        else if (isAdmin)
+                        {
+                            <span class="role-chip">Admin</span>
+                        }
+                    </strong>
+                    <small>@(isStaff ? "Admin ID" : "Emp. No") @Session["EmployeeCode"]</small>
                 </div>
                 <a class="link-btn @(controller == "Account" && action == "ChangePassword" ? "active" : "")" href="@Url.Action("ChangePassword", "Account")">Change password</a>
                 @using (Html.BeginForm("Logout", "Account", FormMethod.Post, new { @class = "logout-form" }))

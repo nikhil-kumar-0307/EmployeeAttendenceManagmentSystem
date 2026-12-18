@@ -24,8 +24,9 @@ namespace EmployeeAttendenceManagmentSystem.Models.ViewModels
     {
         public int TeamSize { get; set; }              // used on the manager list page
         public bool IsInThisTeam { get; set; }         // used on the manage page
-        public string CurrentManagerNo { get; set; }   // set when the person already reports to someone else
-        public string CurrentManagerName { get; set; }
+
+        // Other managers this person already reports to (an employee can have many)
+        public List<EmployeeBrief> OtherManagers { get; set; } = new List<EmployeeBrief>();
     }
 
     public class ManagerRow : EmployeeBrief

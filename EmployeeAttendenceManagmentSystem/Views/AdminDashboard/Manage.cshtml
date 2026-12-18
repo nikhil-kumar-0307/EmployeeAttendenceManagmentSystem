@@ -103,7 +103,7 @@
                 <div class="table-wrap result-table">
                     <table class="data-table">
                         <thead>
-                            <tr><th>Employee</th><th>Designation</th><th>Department</th><th>Current manager</th><th></th></tr>
+                            <tr><th>Employee</th><th>Designation</th><th>Department</th><th>Other managers</th><th></th></tr>
                         </thead>
                         <tbody>
                             @foreach (var r in Model.Results)
@@ -122,11 +122,13 @@
                                         {
                                             <span class="badge b-present">In this team</span>
                                         }
-                                        else if (r.CurrentManagerNo != null)
+                                        @if (r.OtherManagers.Count > 0)
                                         {
-                                            <span>@r.CurrentManagerName (@r.CurrentManagerNo)</span>
+                                            <div>
+                                                @string.Join(", ", r.OtherManagers.Select(m => m.Name + " (" + m.EmployeeNo + ")"))
+                                            </div>
                                         }
-                                        else
+                                        else if (!r.IsInThisTeam)
                                         {
                                             <span class="muted">None</span>
                                         }
@@ -140,7 +142,7 @@
                                                 <input type="hidden" name="managerNo" value="@Model.Manager.EmployeeNo" />
                                                 <input type="hidden" name="employeeNo" value="@r.EmployeeNo" />
                                                 <input type="hidden" name="q" value="@Model.Query" />
-                                                <button type="submit" class="btn-small btn-solid">@(r.CurrentManagerNo != null ? "Move here" : "Add")</button>
+                                                <button type="submit" class="btn-small btn-solid">Add</button>
                                             }
                                         }
                                     </td>

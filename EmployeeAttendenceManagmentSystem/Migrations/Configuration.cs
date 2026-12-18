@@ -22,6 +22,14 @@
                     Role = UserRoles.Admin,
                     Password = "Admin@123",
                     IsActive = true
+                },
+                new User
+                {
+                    EmployeeCode = "superadmin",
+                    FullName = "Super Admin",
+                    Role = UserRoles.SuperAdmin,
+                    Password = "Super@123",
+                    IsActive = true
                 });
 
             // DUMMY reporting lines: 5866 is the manager of 9001..9005

@@ -18,10 +18,12 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
         private readonly QmsDbContext _qms = new QmsDbContext();                // employees (read-only)
         private readonly PunchDbContext _log = new PunchDbContext();            // fallback names (read-only)
 
-        // Only a signed-in Admin may use anything in this controller
+        // Only a signed-in Admin or SuperAdmin may use anything in this controller
         protected override void OnActionExecuting(ActionExecutingContext filterContext)
         {
-            if (Session["EmployeeCode"] == null || (Session["Role"] as string) != UserRoles.Admin)
+            var role = Session["Role"] as string;
+            if (Session["EmployeeCode"] == null ||
+                (role != UserRoles.Admin && role != UserRoles.SuperAdmin))
             {
                 FormsAuthentication.SignOut();
                 filterContext.Result = RedirectToAction("Login", "Account");
@@ -122,10 +124,18 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
 
                 foreach (var e in found)
                 {
-                    var mine = lines.Any(l => l.EmployeeNo == e.EmployeeNo
-                        && string.Equals(l.ManagerEmployeeNo, managerNo, StringComparison.OrdinalIgnoreCase));
-                    var other = lines.FirstOrDefault(l => l.EmployeeNo == e.EmployeeNo
-                        && !string.Equals(l.ManagerEmployeeNo, managerNo, StringComparison.OrdinalIgnoreCase));
+                    var empLines = lines
+                        .Where(l => string.Equals(l.EmployeeNo, e.EmployeeNo, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+
+                    var mine = empLines.Any(l =>
+                        string.Equals(l.ManagerEmployeeNo, managerNo, StringComparison.OrdinalIgnoreCase));
+
+                    var otherManagers = empLines
+                        .Where(l => !string.Equals(l.ManagerEmployeeNo, managerNo, StringComparison.OrdinalIgnoreCase))
+                        .Select(l => managerNames[l.ManagerEmployeeNo])
+                        .OrderBy(m => m.Name)
+                        .ToList();
 
                     vm.Results.Add(new SearchRow
                     {
@@ -134,8 +144,7 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
                         Department = e.Department,
                         Designation = e.Designation,
                         IsInThisTeam = mine,
-                        CurrentManagerNo = (!mine && other != null) ? other.ManagerEmployeeNo : null,
-                        CurrentManagerName = (!mine && other != null) ? managerNames[other.ManagerEmployeeNo].Name : null
+                        OtherManagers = otherManagers
                     });
                 }
             }
@@ -143,8 +152,8 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
         }
 
         // POST: /AdminDashboard/Add
-        // Adds the employee to the manager's team. An employee has ONE manager,
-        // so any earlier manager is replaced ("Move here").
+        // Adds the employee to the manager's team. An employee can have MANY managers,
+        // so existing managers are kept.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Add(string managerNo, string employeeNo, string q)
@@ -173,28 +182,30 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
                 return RedirectToAction("Manage", new { managerNo, q });
             }
 
-            // remove the employee from any other manager's team
-            var others = _db.ReportingLines
-                .Where(r => r.EmployeeNo == employeeNo && r.ManagerEmployeeNo != managerNo).ToList();
-            bool moved = others.Count > 0;
-            if (moved) _db.ReportingLines.RemoveRange(others);
-
             bool already = _db.ReportingLines.Any(r => r.ManagerEmployeeNo == managerNo && r.EmployeeNo == employeeNo);
             if (!already)
+            {
                 _db.ReportingLines.Add(new ReportingLine { ManagerEmployeeNo = managerNo, EmployeeNo = employeeNo });
-
-            _db.SaveChanges();
+                _db.SaveChanges();
+            }
 
             var names = Lookup(new[] { managerNo, employeeNo });
-            TempData["Success"] = already
-                ? names[employeeNo].Name + " is already in this team."
-                : (moved ? names[employeeNo].Name + " moved to the team of " + names[managerNo].Name + "."
-                         : names[employeeNo].Name + " added to the team of " + names[managerNo].Name + ".");
+            if (already)
+            {
+                TempData["Success"] = names[employeeNo].Name + " is already in this team.";
+            }
+            else
+            {
+                int managerCount = _db.ReportingLines.Count(r => r.EmployeeNo == employeeNo);
+                TempData["Success"] = names[employeeNo].Name + " added to the team of " + names[managerNo].Name + "."
+                    + (managerCount > 1 ? " They now report to " + managerCount + " managers." : "");
+            }
 
             return RedirectToAction("Manage", new { managerNo, q });
         }
 
         // POST: /AdminDashboard/Remove
+        // Removes only the line for this manager; the employee's other managers are kept.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Remove(string managerNo, string employeeNo, string q)
@@ -296,23 +307,29 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
                 .ToList();
         }
 
-
-        // True if employeeNo is the manager, or the manager's manager, and so on (would make a loop)
+        // True if employeeNo is the manager, or any of the manager's managers (at any level),
+        // because adding the line would then make a loop.
         private bool WouldCreateLoop(string managerNo, string employeeNo)
         {
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var current = managerNo;
+            var queue = new Queue<string>();
+            queue.Enqueue(managerNo);
 
-            while (current != null && seen.Add(current))
+            while (queue.Count > 0)
             {
+                var current = queue.Dequeue();
+                if (!seen.Add(current)) continue;
+
                 if (string.Equals(current, employeeNo, StringComparison.OrdinalIgnoreCase))
                     return true;
 
                 var cur = current;
-                current = _db.ReportingLines
+                var parents = _db.ReportingLines
                     .Where(r => r.EmployeeNo == cur)
                     .Select(r => r.ManagerEmployeeNo)
-                    .FirstOrDefault();
+                    .ToList();
+
+                foreach (var p in parents) queue.Enqueue(p);
             }
             return false;
         }
