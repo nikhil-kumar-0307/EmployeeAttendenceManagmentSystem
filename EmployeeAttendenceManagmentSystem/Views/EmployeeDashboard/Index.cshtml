@@ -54,3 +54,199 @@
     </article>
 
 </section>
+
+@* ===== Compulsory change-password popup: shown only on the first login ===== *@
+@if (ViewBag.MustChangePassword == true)
+{
+    <style>
+        body.fp-lock {
+            overflow: hidden;
+        }
+
+        .fp-backdrop {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 9999;
+            background: rgba(10, 42, 74, .65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .fp-modal {
+            width: 100%;
+            max-width: 420px;
+            background: #fff;
+            border-radius: 14px;
+            padding: 28px 26px 24px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+            font-family: "Segoe UI", Roboto, Arial, sans-serif;
+            color: #14213d;
+        }
+
+            .fp-modal h3 {
+                margin: 0 0 6px;
+                font-size: 20px;
+            }
+
+            .fp-modal p.fp-sub {
+                margin: 0 0 16px;
+                font-size: 13.5px;
+                color: #64708a;
+            }
+
+            .fp-modal label {
+                display: block;
+                font-size: 13px;
+                font-weight: 600;
+                margin: 12px 0 5px;
+            }
+
+            .fp-modal input[type=password], .fp-modal input[type=text] {
+                width: 100%;
+                padding: 11px 12px;
+                font-size: 15px;
+                border: 1px solid #dbe2ec;
+                border-radius: 8px;
+                box-sizing: border-box;
+            }
+
+            .fp-modal input:focus {
+                outline: 0;
+                border-color: #1d5fe0;
+                box-shadow: 0 0 0 3px rgba(29, 95, 224, .15);
+            }
+
+            .fp-modal label.fp-show {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                margin-top: 12px;
+                font-size: 13px;
+                font-weight: 400;
+                color: #64708a;
+            }
+
+        .fp-error {
+            display: none;
+            margin-top: 12px;
+            padding: 10px 12px;
+            font-size: 13px;
+            background: #fdecea;
+            color: #b3261e;
+            border: 1px solid #f5c6c2;
+            border-radius: 8px;
+        }
+
+        .fp-btn {
+            width: 100%;
+            margin-top: 18px;
+            padding: 13px;
+            border: 0;
+            border-radius: 8px;
+            background: #1d5fe0;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+            .fp-btn:disabled {
+                opacity: .7;
+                cursor: progress;
+            }
+    </style>
+
+    <div class="fp-backdrop" id="fpBackdrop" role="dialog" aria-modal="true" aria-labelledby="fpTitle">
+        <form class="fp-modal" id="fpForm" autocomplete="off">
+            @Html.AntiForgeryToken()
+            <h3 id="fpTitle">Set a new password</h3>
+            <p class="fp-sub">This is your first sign in. For security, you must change your password before you continue.</p>
+
+            <label for="fpNew">New password</label>
+            <input type="password" id="fpNew" name="NewPassword" placeholder="At least 6 characters" autocomplete="new-password" />
+
+            <label for="fpConfirm">Confirm new password</label>
+            <input type="password" id="fpConfirm" name="ConfirmPassword" placeholder="Type the new password again" autocomplete="new-password" />
+
+            <label class="fp-show"><input type="checkbox" id="fpShow" /> Show passwords</label>
+
+            <div class="fp-error" id="fpError" role="alert"></div>
+
+            <button type="submit" class="fp-btn" id="fpBtn">Change password &amp; continue</button>
+        </form>
+    </div>
+
+    <script>
+        (function () {
+            document.body.classList.add('fp-lock');
+
+            var form = document.getElementById('fpForm');
+            var btn = document.getElementById('fpBtn');
+            var err = document.getElementById('fpError');
+            var n = document.getElementById('fpNew');
+            var c = document.getElementById('fpConfirm');
+            var label = 'Change password & continue';
+
+            n.focus();
+
+            document.getElementById('fpShow').addEventListener('change', function () {
+                var t = this.checked ? 'text' : 'password';
+                n.type = t;
+                c.type = t;
+            });
+
+            // the popup cannot be dismissed with Esc
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') e.preventDefault();
+            });
+
+            function showError(msg) {
+                err.textContent = msg;
+                err.style.display = 'block';
+            }
+
+            function reset() {
+                btn.disabled = false;
+                btn.textContent = label;
+            }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                err.style.display = 'none';
+
+                if (n.value.length < 6) { showError('The new password must be at least 6 characters.'); return; }
+                if (n.value !== c.value) { showError('The two passwords do not match.'); return; }
+
+                btn.disabled = true;
+                btn.textContent = 'Please wait...';
+
+                fetch('@Url.Action("FirstLoginChangePassword", "Account")', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: new FormData(form)
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res.ok) {
+                        window.location.href = '@Url.Action("Index", "EmployeeDashboard")';
+                    } else {
+                        showError(res.message || 'Could not change the password.');
+                        reset();
+                    }
+                })
+                .catch(function () {
+                    showError('Something went wrong. Please try again.');
+                    reset();
+                });
+            });
+
+            // back button: make sure the button is usable again
+            window.addEventListener('pageshow', reset);
+        })();
+    </script>
+}

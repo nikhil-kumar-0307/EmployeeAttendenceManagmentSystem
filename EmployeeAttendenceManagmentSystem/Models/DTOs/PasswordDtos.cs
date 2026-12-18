@@ -40,4 +40,17 @@ namespace EmployeeAttendenceManagmentSystem.Models.DTOs
         [DataType(DataType.Password)]
         public string ConfirmPassword { get; set; }
     }
+    // First-login forced change: the user has just signed in, so no current password is asked
+    public class FirstLoginPasswordDto
+    {
+        [Required(ErrorMessage = "Enter a new password.")]
+        [StringLength(50, MinimumLength = 6, ErrorMessage = "The new password must be 6 to 50 characters.")]
+        [DataType(DataType.Password)]
+        public string NewPassword { get; set; }
+
+        [Required(ErrorMessage = "Type the new password again.")]
+        [Compare("NewPassword", ErrorMessage = "The two passwords do not match.")]
+        [DataType(DataType.Password)]
+        public string ConfirmPassword { get; set; }
+    }
 }

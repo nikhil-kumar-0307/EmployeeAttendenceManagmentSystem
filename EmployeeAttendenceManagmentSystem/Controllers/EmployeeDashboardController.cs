@@ -19,6 +19,7 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
         private readonly PunchDbContext _log = new PunchDbContext();            // attendance punches
 
         private string Me { get { return Session["EmployeeCode"] as string; } }
+
         protected override void OnActionExecuting(ActionExecutingContext filterContext)
         {
             if (Me == null || (Session["Role"] as string) != UserRoles.Employee)
@@ -27,6 +28,17 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
                 filterContext.Result = RedirectToAction("Login", "Account");
                 return;
             }
+
+            // First login: only the home page (with the compulsory popup) is allowed
+            // until the default password has been changed.
+            bool must = (Session["MustChangePassword"] as bool?) ?? false;
+            var action = filterContext.ActionDescriptor.ActionName;
+            if (must && !string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase))
+            {
+                filterContext.Result = RedirectToAction("Index");
+                return;
+            }
+
             base.OnActionExecuting(filterContext);
         }
 
@@ -39,6 +51,9 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
                 DisplayName = FirstName(Session["FullName"] as string),
                 SubordinateCount = _db.ReportingLines.Count(r => r.ManagerEmployeeNo == me)
             };
+
+            // tells the view to show the compulsory change-password popup
+            ViewBag.MustChangePassword = (Session["MustChangePassword"] as bool?) ?? false;
             return View(vm);
         }
 

@@ -55,9 +55,10 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
 
             int userId;
             string fullName, department = null;
+            bool usingDefault = false;
             bool valid = asAdmin
                 ? TryAdminLogin(code, model.Password, out userId, out fullName)
-                : TryEmployeeLogin(code, model.Password, out userId, out fullName, out department);
+                : TryEmployeeLogin(code, model.Password, out userId, out fullName, out department, out usingDefault);
 
             if (!valid)
             {
@@ -78,6 +79,10 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
             Session["Department"] = department;
             Session["Role"] = role;
 
+            // First login = employee still on the default password (date of birth).
+            // This forces the compulsory change-password popup on the home page.
+            Session["MustChangePassword"] = (!asAdmin && usingDefault);
+
             if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
                 return Redirect(model.ReturnUrl);
 
@@ -93,6 +98,43 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
             Session.Clear();
             Session.Abandon();
             return RedirectToAction("Login");
+        }
+
+        // =====================================================================
+        //  FIRST LOGIN  (compulsory popup on the employee home page)
+        // =====================================================================
+
+        // POST: /Account/FirstLoginChangePassword
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult FirstLoginChangePassword(FirstLoginPasswordDto model)
+        {
+            var code = Session["EmployeeCode"] as string;
+            bool must = (Session["MustChangePassword"] as bool?) ?? false;
+
+            if (code == null || (Session["Role"] as string) != UserRoles.Employee || !must)
+                return Json(new { ok = false, message = "This action is not available." });
+
+            if (!ModelState.IsValid)
+            {
+                var msg = ModelState.Values.SelectMany(v => v.Errors)
+                                    .Select(e => e.ErrorMessage).FirstOrDefault();
+                return Json(new { ok = false, message = msg ?? "Check the details and try again." });
+            }
+
+            var newPassword = model.NewPassword.Trim();
+            var emp = _qms.EmployeeMasters.FirstOrDefault(e => e.EmployeeNo == code);
+            if (emp == null)
+                return Json(new { ok = false, message = "Employee record not found." });
+
+            // the new password must not be the date of birth again
+            if (DobHelper.Matches(newPassword, emp.DateOfBirth))
+                return Json(new { ok = false, message = "Choose a password different from your date of birth." });
+
+            _qms.SetPassword(emp.EmployeeNo, newPassword);   // writes the QMS Password column
+            Session["MustChangePassword"] = false;
+
+            return Json(new { ok = true });
         }
 
         // =====================================================================
@@ -155,7 +197,17 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
                 var emp = _qms.EmployeeMasters.FirstOrDefault(e => e.EmployeeNo == code);
                 currentOk = emp != null && DobHelper.PasswordMatches(model.CurrentPassword, emp.Password);
                 if (currentOk)
-                    _qms.SetPassword(emp.EmployeeNo, newPassword);       // writes the QMS Password column
+                {
+                    // the new password must not be the date of birth (the default password)
+                    if (DobHelper.Matches(newPassword, emp.DateOfBirth))
+                    {
+                        ModelState.AddModelError("", "Choose a password different from your date of birth.");
+                        return View(model);
+                    }
+
+                    _qms.SetPassword(emp.EmployeeNo, newPassword);   // writes the QMS Password column
+                    Session["MustChangePassword"] = false;
+                }
             }
 
             if (!currentOk)
@@ -242,9 +294,10 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
 
         // ---------- Employee: QMS EmployeeMaster (EmployeeNo + Password column) ----------
         private bool TryEmployeeLogin(string employeeNo, string typedPassword,
-                                      out int id, out string name, out string department)
+                                      out int id, out string name, out string department,
+                                      out bool usingDefault)
         {
-            id = 0; name = null; department = null;
+            id = 0; name = null; department = null; usingDefault = false;
 
             var emp = _qms.EmployeeMasters.FirstOrDefault(e => e.EmployeeNo == employeeNo);
 
@@ -254,6 +307,9 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
             id = emp.Id;
             name = emp.EmployeeName;
             department = emp.Department;
+
+            // still on the default password (date of birth) = first login
+            usingDefault = DobHelper.Matches(typedPassword, emp.DateOfBirth);
             return true;
         }
 
