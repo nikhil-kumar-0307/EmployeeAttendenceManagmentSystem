@@ -34,7 +34,8 @@ namespace EmployeeAttendenceManagmentSystem.Models.ViewModels
 
     public class AllAttendanceVm
     {
-        public const int PageSize = 50;
+        public static readonly int[] PageSizes = new[] { 10, 25, 50, 100 };
+        public int PageSize { get; set; } = 25;
 
         public DateTime Date { get; set; }
         public string Query { get; set; }
@@ -54,6 +55,8 @@ namespace EmployeeAttendenceManagmentSystem.Models.ViewModels
         public int Page { get; set; } = 1;
         public int TotalCount { get; set; }   // rows after the status filter
         public int TotalPages { get { return Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize)); } }
+        public int FirstItem { get { return TotalCount == 0 ? 0 : (Page - 1) * PageSize + 1; } }
+        public int LastItem { get { return Math.Min(Page * PageSize, TotalCount); } }
     }
 
     // ---------------- Admin accounts ----------------
@@ -90,6 +93,9 @@ namespace EmployeeAttendenceManagmentSystem.Models.ViewModels
 
         [StringLength(100)]
         public string Department { get; set; }
+
+        // "Admin" or "Viewer" (a SuperAdmin cannot be created here)
+        public string Role { get; set; }
 
         [Required(ErrorMessage = "Enter a password.")]
         [StringLength(50, MinimumLength = 6, ErrorMessage = "The password must be 6 to 50 characters.")]

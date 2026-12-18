@@ -1,48 +1,48 @@
 ﻿@model EmployeeAttendenceManagmentSystem.Models.ViewModels.MonthlyAttendanceVm
 @{
-    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    Layout = "~/Views/Shared/_SuperAdminLayout.cshtml";
     ViewBag.Title = "Monthly attendance";
     ViewBag.Crumb = "All attendance";
+
     var cycleStart = Model.Month.AddMonths(-1).AddDays(15);
     var cycleEnd = Model.Month.AddDays(14);
-    var prev = Model.Month.AddMonths(-1).ToString("yyyy-MM");
-    var next = Model.Month.AddMonths(1).ToString("yyyy-MM");
-    var subtitle = string.Join(", ", new[] { Model.Designation, Model.Department }.Where(x => !string.IsNullOrEmpty(x)));
+    var prev = Model.Month.AddMonths(-1);
+    var next = Model.Month.AddMonths(1);
+    var subtitle = string.Join(" | ", new[] { Model.Designation, Model.Department }.Where(x => !string.IsNullOrEmpty(x)));
+    var initial = string.IsNullOrWhiteSpace(Model.EmployeeName) ? "?" : Model.EmployeeName.Trim().Substring(0, 1).ToUpper();
 }
 
-<a class="back-link back-spaced" href="@Url.Action("Attendance", "SuperAdminDashboard")">&larr; Back to all attendance</a>
+<a class="sa-back" href="@Url.Action("Attendance", "SuperAdminDashboard")">&larr; Back to all attendance</a>
 
-<section class="page-head">
-    <div>
-        <h2>@Model.EmployeeName</h2>
-        <p class="person">
-            Emp. No @Model.EmployeeNo
-            @if (subtitle.Length > 0)
-            {
-                <span>| @subtitle</span>
-            }
-        </p>
-        <p class="person">@cycleStart.ToString("dd MMM yyyy") to @cycleEnd.ToString("dd MMM yyyy")</p>
+<section class="sa-card">
+    <div class="sa-profile">
+        <span class="sa-avatar lg">@initial</span>
+        <div>
+            <h2>@Model.EmployeeName</h2>
+            <div class="meta">Emp. No @Model.EmployeeNo@(subtitle.Length > 0 ? " | " + subtitle : "")</div>
+        </div>
+        <div class="sa-monthnav">
+            <a class="sa-btn ghost sm" href="@Url.Action("EmployeeMonthly", "SuperAdminDashboard", new { employeeNo = Model.EmployeeNo, month = prev.ToString("yyyy-MM") })">&larr; @prev.ToString("MMM yyyy")</a>
+            <strong>@Model.Month.ToString("MMMM yyyy")</strong>
+            <a class="sa-btn ghost sm" href="@Url.Action("EmployeeMonthly", "SuperAdminDashboard", new { employeeNo = Model.EmployeeNo, month = next.ToString("yyyy-MM") })">@next.ToString("MMM yyyy") &rarr;</a>
+        </div>
     </div>
 </section>
 
-<div class="sa-links">
-    <a class="btn-small" href="@Url.Action("EmployeeMonthly", "SuperAdminDashboard", new { employeeNo = Model.EmployeeNo, month = prev })">&larr; @Model.Month.AddMonths(-1).ToString("MMM yyyy")</a>
-    <strong>@Model.Month.ToString("MMMM yyyy")</strong>
-    <a class="btn-small" href="@Url.Action("EmployeeMonthly", "SuperAdminDashboard", new { employeeNo = Model.EmployeeNo, month = next })">@Model.Month.AddMonths(1).ToString("MMM yyyy") &rarr;</a>
+<div class="sa-kpis">
+    <div class="sa-kpi present"><div class="l">Present</div><div class="n">@Model.Present</div><div class="s">days</div></div>
+    <div class="sa-kpi absent"><div class="l">Absent</div><div class="n">@Model.Absent</div><div class="s">days</div></div>
+    <div class="sa-kpi weeklyoff"><div class="l">Weekly off</div><div class="n">@Model.WeeklyOff</div><div class="s">days</div></div>
+    <div class="sa-kpi notmarked"><div class="l">Not marked</div><div class="n">@Model.NotMarked</div><div class="s">days</div></div>
 </div>
 
-<div class="sa-grid">
-    <div class="sa-stat"><div class="n">@Model.Present</div><div class="l">Present</div></div>
-    <div class="sa-stat"><div class="n">@Model.Absent</div><div class="l">Absent</div></div>
-    <div class="sa-stat"><div class="n">@Model.WeeklyOff</div><div class="l">Weekly off</div></div>
-    <div class="sa-stat"><div class="n">@Model.NotMarked</div><div class="l">Not marked</div></div>
-</div>
-
-<section class="panel block">
-    <div class="panel-head"><h3>Daily record</h3><span class="count-chip">@Model.Rows.Count</span></div>
-    <div class="table-wrap">
-        <table class="data-table">
+<section class="sa-card">
+    <div class="sa-card-head">
+        <h3>Daily record</h3>
+        <span class="sa-count">@cycleStart.ToString("dd MMM") to @cycleEnd.ToString("dd MMM yyyy")</span>
+    </div>
+    <div class="sa-table-wrap">
+        <table class="sa-table">
             <thead>
                 <tr><th>Date</th><th>Status</th><th>In</th><th>Out</th><th>Hours</th><th>Punches</th></tr>
             </thead>
@@ -51,11 +51,11 @@
                 {
                     <tr>
                         <td>@r.Date.ToString("ddd, dd MMM yyyy")</td>
-                        <td><span class="badge b-@r.StatusClass">@r.Status</span></td>
-                        <td>@r.InText</td>
-                        <td>@r.OutText</td>
-                        <td>@r.HoursText</td>
-                        <td>@r.Punches</td>
+                        <td><span class="sa-badge @r.StatusClass">@r.Status</span></td>
+                        <td class="mono">@r.InText</td>
+                        <td class="mono">@r.OutText</td>
+                        <td class="mono">@r.HoursText</td>
+                        <td class="mono">@r.Punches</td>
                     </tr>
                 }
             </tbody>

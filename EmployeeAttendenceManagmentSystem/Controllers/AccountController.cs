@@ -17,11 +17,7 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
 
         private readonly AttendanceDbContext _db = new AttendanceDbContext();   // admins, password overrides
         private readonly QmsDbContext _qms = new QmsDbContext();                // employees live in QMS
-
-        // =====================================================================
-        //  SIGN IN / SIGN OUT
-        // =====================================================================
-
+        
         // GET: /Account/Login
         [HttpGet]
         [AllowAnonymous]
@@ -55,7 +51,7 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
 
             int userId;
             string fullName, department = null;
-            string actualRole = role;          // for staff accounts: "Admin" or "SuperAdmin" from the Users table
+            string actualRole = role;          
             bool usingDefault = false;
             bool valid = asAdmin
                 ? TryAdminLogin(code, model.Password, out userId, out fullName, out actualRole)
@@ -102,10 +98,7 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
             return RedirectToAction("Login");
         }
 
-        // =====================================================================
-        //  FIRST LOGIN  (compulsory popup on the employee home page)
-        // =====================================================================
-
+       
         // POST: /Account/FirstLoginChangePassword
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -139,10 +132,7 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
             return Json(new { ok = true });
         }
 
-        // =====================================================================
-        //  CHANGE PASSWORD  (signed-in SuperAdmin, Admin or Employee)
-        // =====================================================================
-
+        
         // GET: /Account/ChangePassword
         [HttpGet]
         public ActionResult ChangePassword()
@@ -182,11 +172,11 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
             }
 
             bool currentOk;
-            if (role == UserRoles.Admin || role == UserRoles.SuperAdmin)
+            if (role == UserRoles.Admin || role == UserRoles.SuperAdmin || role == UserRoles.Viewer)
             {
                 var admin = _db.Users.FirstOrDefault(u =>
                     u.EmployeeCode == code && u.IsActive &&
-                    (u.Role == UserRoles.Admin || u.Role == UserRoles.SuperAdmin));
+                    (u.Role == UserRoles.Admin || u.Role == UserRoles.SuperAdmin || u.Role == UserRoles.Viewer));
 
                 currentOk = admin != null && admin.Password == model.CurrentPassword;
                 if (currentOk)
@@ -224,10 +214,6 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
             TempData["Success"] = "Your password was changed. Use the new password the next time you sign in.";
             return RedirectToAction("ChangePassword");
         }
-
-        // =====================================================================
-        //  FORGOT PASSWORD  (employee, from the sign-in page)
-        // =====================================================================
 
         // GET: /Account/ForgotPassword
         [HttpGet]
@@ -272,18 +258,15 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
             return RedirectToAction("Login");
         }
 
-        // =====================================================================
-        //  helpers
-        // =====================================================================
-
-        // ---------- Admin / SuperAdmin: Users table in the attendance database ----------
+        
+        // ---------- Admin / SuperAdmin / Viewer: Users table in the attendance database ----------
         private bool TryAdminLogin(string code, string password, out int id, out string name, out string role)
         {
             id = 0; name = null; role = null;
 
             var admin = _db.Users.FirstOrDefault(u =>
                 u.EmployeeCode == code && u.IsActive &&
-                (u.Role == UserRoles.Admin || u.Role == UserRoles.SuperAdmin));
+                (u.Role == UserRoles.Admin || u.Role == UserRoles.SuperAdmin || u.Role == UserRoles.Viewer));
 
             if (admin == null || admin.Password != password)
                 return false;
@@ -357,6 +340,10 @@ namespace EmployeeAttendenceManagmentSystem.Controllers
         {
             if (role == UserRoles.SuperAdmin)
                 return RedirectToAction("Index", "SuperAdminDashboard");
+
+            // Viewer: straight to the attendance list (the only page they can open)
+            if (role == UserRoles.Viewer)
+                return RedirectToAction("Attendance", "SuperAdminDashboard");
 
             if (role == UserRoles.Admin)
                 return RedirectToAction("Index", "AdminDashboard");

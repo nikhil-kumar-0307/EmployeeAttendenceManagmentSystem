@@ -1,44 +1,77 @@
 ﻿@model EmployeeAttendenceManagmentSystem.Models.ViewModels.SuperAdminHomeVm
 @{
-    Layout = "~/Views/Shared/_PortalLayout.cshtml";
-    ViewBag.Title = "Super admin";
-    ViewBag.Crumb = "Home";
+    Layout = "~/Views/Shared/_SuperAdminLayout.cshtml";
+    ViewBag.Title = "Dashboard";
+    ViewBag.Crumb = "Dashboard";
+
+    var total = Model.Present + Model.Absent + Model.WeeklyOff + Model.NotMarked;
+    Func<int, string> w = n => (total == 0 ? 0 : n * 100.0 / total).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+    Func<int, string> pc = n => (total == 0 ? 0 : Math.Round(n * 100.0 / total)).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "% of employees";
 }
 
-<section class="page-head">
+<div class="sa-page-head">
     <div>
-        <h2>Welcome, @Model.DisplayName</h2>
-        <p class="person">Company-wide view of attendance, reporting lines and admin accounts.</p>
+        <h2>Welcome back, @Model.DisplayName</h2>
+        <p>Company-wide attendance for @Model.Date.ToString("dddd, dd MMM yyyy").</p>
     </div>
-</section>
-
-<div class="sa-links">
-    <a class="btn-primary" href="@Url.Action("Attendance", "SuperAdminDashboard")">All attendance</a>
-    <a class="btn-small btn-solid" href="@Url.Action("Assignments", "AdminDashboard")">Assign subordinates</a>
-    <a class="btn-small btn-solid" href="@Url.Action("ResetPasswords", "AdminDashboard")">Reset passwords</a>
-    <a class="btn-small btn-solid" href="@Url.Action("Admins", "SuperAdminDashboard")">Admin accounts</a>
+    <a class="sa-btn" href="@Url.Action("Attendance", "SuperAdminDashboard")">View all attendance</a>
 </div>
 
-<section class="panel block">
-    <div class="panel-head"><h3>Today, @Model.Date.ToString("dd MMM yyyy")</h3></div>
-    <div class="panel-body">
-        <div class="sa-grid">
-            <a class="sa-stat" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Present" })"><div class="n">@Model.Present</div><div class="l">Present</div></a>
-            <a class="sa-stat" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Absent" })"><div class="n">@Model.Absent</div><div class="l">Absent</div></a>
-            <a class="sa-stat" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Weekly Off" })"><div class="n">@Model.WeeklyOff</div><div class="l">Weekly off</div></a>
-            <a class="sa-stat" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Not marked" })"><div class="n">@Model.NotMarked</div><div class="l">Not marked</div></a>
+<div class="sa-kpis">
+    <a class="sa-kpi present" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Present" })">
+        <div class="l">Present</div><div class="n">@Model.Present</div><div class="s">@pc(Model.Present)</div>
+    </a>
+    <a class="sa-kpi absent" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Absent" })">
+        <div class="l">Absent</div><div class="n">@Model.Absent</div><div class="s">@pc(Model.Absent)</div>
+    </a>
+    <a class="sa-kpi weeklyoff" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Weekly Off" })">
+        <div class="l">Weekly off</div><div class="n">@Model.WeeklyOff</div><div class="s">@pc(Model.WeeklyOff)</div>
+    </a>
+    <a class="sa-kpi notmarked" href="@Url.Action("Attendance", "SuperAdminDashboard", new { status = "Not marked" })">
+        <div class="l">Not marked</div><div class="n">@Model.NotMarked</div><div class="s">@pc(Model.NotMarked)</div>
+    </a>
+</div>
+
+<section class="sa-card">
+    <div class="sa-card-head"><h3>Today at a glance</h3><span class="sa-count">@total employees</span></div>
+    <div class="sa-card-body">
+        <div class="sa-dist" role="img" aria-label="Attendance distribution for today">
+            <span class="p" style="width:@(w(Model.Present))%"></span>
+            <span class="a" style="width:@(w(Model.Absent))%"></span>
+            <span class="w" style="width:@(w(Model.WeeklyOff))%"></span>
+            <span class="n" style="width:@(w(Model.NotMarked))%"></span>
+        </div>
+        <div class="sa-legend">
+            <span><i style="background:#16a34a"></i>Present @Model.Present</span>
+            <span><i style="background:#dc2626"></i>Absent @Model.Absent</span>
+            <span><i style="background:#f59e0b"></i>Weekly off @Model.WeeklyOff</span>
+            <span><i style="background:#94a3b8"></i>Not marked @Model.NotMarked</span>
         </div>
     </div>
 </section>
 
-<section class="panel block">
-    <div class="panel-head"><h3>Organisation</h3></div>
-    <div class="panel-body">
-        <div class="sa-grid">
-            <div class="sa-stat"><div class="n">@Model.EmployeeCount</div><div class="l">Employees</div></div>
-            <div class="sa-stat"><div class="n">@Model.ManagerCount</div><div class="l">Managers with a team</div></div>
-            <div class="sa-stat"><div class="n">@Model.AssignedCount</div><div class="l">Employees with a manager</div></div>
-            <div class="sa-stat"><div class="n">@Model.AdminCount</div><div class="l">Active admins</div></div>
-        </div>
-    </div>
-</section>
+<div class="sa-kpis">
+    <div class="sa-kpi total"><div class="l">Employees</div><div class="n">@Model.EmployeeCount</div><div class="s">In the employee master</div></div>
+    <div class="sa-kpi plain"><div class="l">Managers</div><div class="n">@Model.ManagerCount</div><div class="s">With at least one subordinate</div></div>
+    <div class="sa-kpi plain"><div class="l">Assigned</div><div class="n">@Model.AssignedCount</div><div class="s">Employees with a manager</div></div>
+    <div class="sa-kpi plain"><div class="l">Active admins</div><div class="n">@Model.AdminCount</div><div class="s">Can manage reporting lines</div></div>
+</div>
+
+<div class="sa-actions">
+    <a class="sa-action" href="@Url.Action("Attendance", "SuperAdminDashboard")">
+        <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg></span>
+        <div><strong>All attendance</strong><span>Search any employee, filter by date, department or status.</span></div>
+    </a>
+    <a class="sa-action" href="@Url.Action("Assignments", "SuperAdminDashboard")">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg></span>
+        <div><strong>Assign subordinates</strong><span>Set reporting lines. An employee can have several managers.</span></div>
+    </a>
+    <a class="sa-action" href="@Url.Action("ResetPasswords", "SuperAdminDashboard")">
+        <span class="ic"><svg viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5" /><path d="M10.7 12.3 21 2" /></svg></span>
+        <div><strong>Reset passwords</strong><span>Return an employee's password to the date of birth.</span></div>
+    </a>
+    <a class="sa-action" href="@Url.Action("Admins", "SuperAdminDashboard")">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg></span>
+        <div><strong>Admin accounts</strong><span>Add admins, switch them on or off and set passwords.</span></div>
+    </a>
+</div>

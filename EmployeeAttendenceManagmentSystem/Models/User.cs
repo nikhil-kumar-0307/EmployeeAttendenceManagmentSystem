@@ -7,6 +7,7 @@ namespace EmployeeAttendenceManagmentSystem.Models
     {
         public const string Admin = "Admin";
         public const string SuperAdmin = "SuperAdmin";
+        public const string Viewer = "Viewer";
         public const string Employee = "Employee";
     }
 

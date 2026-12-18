@@ -25,21 +25,20 @@
                 },
                 new User
                 {
+                    EmployeeCode = "HR01",
+                    FullName = "Attendance Viewer",
+                    Password = "HR@123",   
+                    Role = UserRoles.Viewer,
+                    IsActive = true
+                },
+                new User
+                {
                     EmployeeCode = "superadmin",
                     FullName = "Super Admin",
                     Role = UserRoles.SuperAdmin,
                     Password = "Super@123",
                     IsActive = true
                 });
-
-            // DUMMY reporting lines: 5866 is the manager of 9001..9005
-            // (these match the dummy data in Database/AttendanceLogDb_Setup.sql)
-            context.ReportingLines.AddOrUpdate(r => new { r.ManagerEmployeeNo, r.EmployeeNo },
-                new ReportingLine { ManagerEmployeeNo = "5866", EmployeeNo = "9001" },
-                new ReportingLine { ManagerEmployeeNo = "5866", EmployeeNo = "9002" },
-                new ReportingLine { ManagerEmployeeNo = "5866", EmployeeNo = "9003" },
-                new ReportingLine { ManagerEmployeeNo = "5866", EmployeeNo = "9004" },
-                new ReportingLine { ManagerEmployeeNo = "5866", EmployeeNo = "9005" });
         }
     }
 }

@@ -1,3 +1,4 @@
-﻿@{
-    Layout = "~/Views/Shared/_Layout.cshtml";
-}
+﻿@{ Layout = (Session["Role"] as string) == "SuperAdmin"
+                    ? "~/Views/Shared/_SuperAdminLayout.cshtml"
+                    : "~/Views/Shared/_ClassicLayout.cshtml";
+    }

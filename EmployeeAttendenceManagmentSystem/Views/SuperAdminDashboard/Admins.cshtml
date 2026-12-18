@@ -1,7 +1,7 @@
 ﻿@model EmployeeAttendenceManagmentSystem.Models.ViewModels.AdminsVm
 @using EmployeeAttendenceManagmentSystem.Models
 @{
-    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    Layout = "~/Views/Shared/_SuperAdminLayout.cshtml";
     ViewBag.Title = "Admin accounts";
     ViewBag.Crumb = "Admin accounts";
     Func<string, string> ini = n => string.IsNullOrWhiteSpace(n) ? "?" : n.Trim().Substring(0, 1).ToUpper();
@@ -16,78 +16,77 @@
     <div class="alert alert-error" role="alert">@TempData["Error"]</div>
 }
 
-<section class="page-head">
+<div class="sa-page-head">
     <div>
-        <a class="back-link" href="@Url.Action("Index", "SuperAdminDashboard")">&larr; Back to home</a>
         <h2>Admin accounts</h2>
-        <p class="person">Add admins, switch them on or off, and set a new password.</p>
+        <p>Add admins and viewers, switch them on or off, and set a new password.</p>
     </div>
-</section>
+</div>
 
-<section class="panel block">
-    <div class="panel-head"><h3>Add an admin</h3></div>
-    <div class="panel-body">
-        @using (Html.BeginForm("AddAdmin", "SuperAdminDashboard", FormMethod.Post, new { @class = "sa-form" }))
+<section class="sa-card">
+    <div class="sa-card-head"><h3>Add an account</h3></div>
+    <div class="sa-card-body">
+        @using (Html.BeginForm("AddAdmin", "SuperAdminDashboard", FormMethod.Post, new { autocomplete = "off" }))
         {
             @Html.AntiForgeryToken()
-            <div><label for="EmployeeCode">Admin ID</label><input type="text" id="EmployeeCode" name="EmployeeCode" maxlength="20" required /></div>
-            <div><label for="FullName">Full name</label><input type="text" id="FullName" name="FullName" maxlength="100" required /></div>
-            <div><label for="Email">Email</label><input type="email" id="Email" name="Email" maxlength="100" /></div>
-            <div><label for="Department">Department</label><input type="text" id="Department" name="Department" maxlength="100" /></div>
-            <div><label for="Password">Password</label><input type="password" id="Password" name="Password" minlength="6" maxlength="50" required autocomplete="new-password" /></div>
-            <button type="submit" class="btn-primary">Add admin</button>
+            <div class="sa-form-grid">
+                <div class="sa-field"><label for="EmployeeCode">Admin ID</label><input type="text" id="EmployeeCode" name="EmployeeCode" class="sa-input" maxlength="20" required /></div>
+                <div class="sa-field"><label for="FullName">Full name</label><input type="text" id="FullName" name="FullName" class="sa-input" maxlength="100" required /></div>
+                <div class="sa-field"><label for="Email">Email</label><input type="email" id="Email" name="Email" class="sa-input" maxlength="100" /></div>
+                <div class="sa-field"><label for="Department">Department</label><input type="text" id="Department" name="Department" class="sa-input" maxlength="100" /></div>
+                <div class="sa-field">
+                    <label for="Role">Role</label>
+                    <select id="Role" name="Role" class="sa-select">
+                        <option value="Admin">Admin (reporting lines, passwords)</option>
+                        <option value="Viewer">Viewer (attendance only)</option>
+                    </select>
+                </div>
+                <div class="sa-field"><label for="Password">Password</label><input type="password" id="Password" name="Password" class="sa-input" minlength="6" maxlength="50" required autocomplete="new-password" /></div>
+                <div class="sa-field"><button type="submit" class="sa-btn">Add account</button></div>
+            </div>
         }
     </div>
 </section>
 
-<section class="panel block">
-    <div class="panel-head"><h3>Accounts</h3><span class="count-chip">@Model.Admins.Count</span></div>
+<section class="sa-card">
+    <div class="sa-card-head"><h3>Accounts</h3><span class="sa-count">@Model.Admins.Count</span></div>
     @if (Model.Admins.Count == 0)
     {
-        <div class="empty">No admin accounts yet.</div>
+        <div class="sa-empty">No admin accounts yet.</div>
     }
     else
     {
-        <div class="table-wrap">
-            <table class="data-table">
+        <div class="sa-table-wrap">
+            <table class="sa-table">
                 <thead>
-                    <tr><th>Account</th><th>Role</th><th>Department</th><th>Last sign-in</th><th>Status</th><th></th></tr>
+                    <tr><th>Account</th><th>Role</th><th>Department</th><th>Last sign-in</th><th>Status</th><th class="r">Actions</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var a in Model.Admins)
                     {
                         <tr>
                             <td>
-                                <div class="person-cell">
-                                    <span class="avatar">@ini(a.FullName)</span>
+                                <div class="sa-person">
+                                    <span class="sa-avatar">@ini(a.FullName)</span>
                                     <div>
-                                        <div class="p-name">@a.FullName @(a.IsMe ? "(you)" : "")</div>
-                                        <div class="p-sub">ID @a.EmployeeCode@(string.IsNullOrEmpty(a.Email) ? "" : " | " + a.Email)</div>
+                                        <div class="sa-pname">@a.FullName @(a.IsMe ? "(you)" : "")</div>
+                                        <div class="sa-psub">ID @a.EmployeeCode@(string.IsNullOrEmpty(a.Email) ? "" : " | " + a.Email)</div>
                                     </div>
                                 </div>
                             </td>
-                            <td><span class="pill">@(a.Role == UserRoles.SuperAdmin ? "Super admin" : "Admin")</span></td>
-                            <td>@a.Department</td>
-                            <td>@(a.LastLoginAt.HasValue ? a.LastLoginAt.Value.ToString("dd MMM yyyy, hh:mm tt") : "-")</td>
-                            <td>
-                                @if (a.IsActive)
+                            <td><span class="sa-badge role">@(a.Role == UserRoles.SuperAdmin ? "Super admin" : (a.Role == UserRoles.Viewer ? "Viewer" : "Admin"))</span></td>
+                            <td>@(string.IsNullOrEmpty(a.Department) ? "-" : a.Department)</td>
+                            <td class="mono">@(a.LastLoginAt.HasValue ? a.LastLoginAt.Value.ToString("dd MMM yyyy, hh:mm tt") : "-")</td>
+                            <td><span class="sa-badge @(a.IsActive ? "active" : "inactive")">@(a.IsActive ? "Active" : "Inactive")</span></td>
+                            <td class="r">
+                                @if (a.Role != UserRoles.SuperAdmin)
                                 {
-                                    <span class="badge b-present">Active</span>
-                                }
-                                else
-                                {
-                                    <span class="badge b-absent">Inactive</span>
-                                }
-                            </td>
-                            <td class="td-right">
-                                @if (a.Role == UserRoles.Admin)
-                                {
-                                    using (Html.BeginForm("ResetAdminPassword", "SuperAdminDashboard", FormMethod.Post, new { @class = "sa-inline" }))
+                                    using (Html.BeginForm("ResetAdminPassword", "SuperAdminDashboard", FormMethod.Post, new { @class = "sa-inline", autocomplete = "off" }))
                                     {
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@a.Id" />
-                                        <input type="password" name="newPassword" placeholder="New password" minlength="6" maxlength="50" required autocomplete="new-password" />
-                                        <button type="submit" class="btn-small">Set</button>
+                                        <input type="password" name="newPassword" class="sa-input" placeholder="New password" minlength="6" maxlength="50" required autocomplete="new-password" />
+                                        <button type="submit" class="sa-btn ghost sm">Set</button>
                                     }
                                     using (Html.BeginForm("ToggleAdmin", "SuperAdminDashboard", FormMethod.Post, new { @class = "sa-inline" }))
                                     {
@@ -95,13 +94,17 @@
                                         <input type="hidden" name="id" value="@a.Id" />
                                         if (a.IsActive)
                                         {
-                                            <button type="submit" class="btn-danger" onclick="return confirm('Deactivate this admin?');">Deactivate</button>
+                                            <button type="submit" class="sa-btn danger sm" onclick="return confirm('Deactivate this account?');">Deactivate</button>
                                         }
                                         else
                                         {
-                                            <button type="submit" class="btn-small btn-solid">Activate</button>
+                                            <button type="submit" class="sa-btn sm">Activate</button>
                                         }
                                     }
+                                }
+                                else
+                                {
+                                    <span class="sa-muted">-</span>
                                 }
                             </td>
                         </tr>

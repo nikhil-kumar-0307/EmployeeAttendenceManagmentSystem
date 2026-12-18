@@ -1,118 +1,189 @@
 ﻿@model EmployeeAttendenceManagmentSystem.Models.ViewModels.AllAttendanceVm
 @using EmployeeAttendenceManagmentSystem.Models
 @{
-    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    Layout = "~/Views/Shared/_SuperAdminLayout.cshtml";
     ViewBag.Title = "All attendance";
     ViewBag.Crumb = "All attendance";
+
     Func<string, string> ini = n => string.IsNullOrWhiteSpace(n) ? "?" : n.Trim().Substring(0, 1).ToUpper();
     var dateText = Model.Date.ToString("yyyy-MM-dd");
+
+    // links that keep every filter
+    Func<string, string, int, string> link = (date, status, page) => Url.Action("Attendance", "SuperAdminDashboard",
+        new { date = date, q = Model.Query, dept = Model.Department, status = status, size = Model.PageSize, page = page });
+    Func<int, string> pageUrl = p => link(dateText, Model.StatusFilter, p);
+    Func<string, string> statusUrl = s => link(dateText, s, 1);
+
+    var prevDay = link(Model.Date.AddDays(-1).ToString("yyyy-MM-dd"), Model.StatusFilter, 1);
+    var nextDay = link(Model.Date.AddDays(1).ToString("yyyy-MM-dd"), Model.StatusFilter, 1);
+
+    // page numbers to show: first, last, and the pages around the current one
+    var pages = new List<int>();
+    for (int p = 1; p <= Model.TotalPages; p++)
+    {
+        if (p == 1 || p == Model.TotalPages || Math.Abs(p - Model.Page) <= 1) { pages.Add(p); }
+    }
 }
 
-<section class="page-head">
+<div class="sa-page-head">
     <div>
-        <a class="back-link" href="@Url.Action("Index", "SuperAdminDashboard")">&larr; Back to home</a>
         <h2>Attendance of all employees</h2>
-        <p class="person">@Model.Date.ToString("dddd, dd MMM yyyy")</p>
+        <p>@Model.Date.ToString("dddd, dd MMM yyyy")</p>
     </div>
-</section>
+</div>
 
-<section class="panel block">
-    <div class="panel-head"><h3>Filter</h3></div>
-    <div class="panel-body">
-        <form method="get" class="sa-filter">
-            <div>
-                <label for="date">Date</label>
-                <input type="date" id="date" name="date" value="@dateText" />
-            </div>
-            <div>
-                <label for="q">Name or employee number</label>
-                <input type="text" id="q" name="q" value="@Model.Query" placeholder="Search" />
-            </div>
-            <div>
-                <label for="dept">Department</label>
-                <select id="dept" name="dept">
-                    <option value="">All departments</option>
-                    @foreach (var d in Model.Departments)
-                    {
-                        <option value="@d" @(d == Model.Department ? "selected" : "")>@d</option>
-                    }
-                </select>
-            </div>
-            <div>
-                <label for="status">Status</label>
-                <select id="status" name="status">
-                    <option value="">All</option>
-                    <option value="@AttendanceStatus.Present" @(Model.StatusFilter == AttendanceStatus.Present ? "selected" : "")>Present</option>
-                    <option value="@AttendanceStatus.Absent" @(Model.StatusFilter == AttendanceStatus.Absent ? "selected" : "")>Absent</option>
-                    <option value="@AttendanceStatus.WeeklyOff" @(Model.StatusFilter == AttendanceStatus.WeeklyOff ? "selected" : "")>Weekly off</option>
-                    <option value="@AttendanceStatus.NotMarked" @(Model.StatusFilter == AttendanceStatus.NotMarked ? "selected" : "")>Not marked</option>
-                </select>
-            </div>
-            <button type="submit" class="btn-primary">Apply</button>
-            <a class="btn-small" href="@Url.Action("Attendance", "SuperAdminDashboard")">Clear</a>
-        </form>
+<section class="sa-card">
+    <form method="get" id="saFilter" class="sa-toolbar" autocomplete="off">
+        <input type="hidden" name="status" value="@Model.StatusFilter" />
 
-        <div class="sa-grid">
-            <div class="sa-stat"><div class="n">@Model.Everyone</div><div class="l">Employees</div></div>
-            <div class="sa-stat"><div class="n">@Model.Present</div><div class="l">Present</div></div>
-            <div class="sa-stat"><div class="n">@Model.Absent</div><div class="l">Absent</div></div>
-            <div class="sa-stat"><div class="n">@Model.WeeklyOff</div><div class="l">Weekly off</div></div>
-            <div class="sa-stat"><div class="n">@Model.NotMarked</div><div class="l">Not marked</div></div>
+        <div class="sa-field grow">
+            <label for="saQ">Search</label>
+            <div class="sa-search">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                <input type="search" id="saQ" name="q" value="@Model.Query" class="sa-input" placeholder="Name, employee number, department or designation" />
+            </div>
         </div>
-    </div>
-</section>
 
-<section class="panel block">
-    <div class="panel-head"><h3>Employees</h3><span class="count-chip">@Model.TotalCount</span></div>
+        <div class="sa-field">
+            <label for="saDate">Date</label>
+            <div class="sa-daynav">
+                <a class="sa-iconbtn" href="@prevDay" title="Previous day" aria-label="Previous day"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></svg></a>
+                <input type="date" id="saDate" name="date" value="@dateText" class="sa-input" />
+                <a class="sa-iconbtn" href="@nextDay" title="Next day" aria-label="Next day"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6" /></svg></a>
+            </div>
+        </div>
+
+        <div class="sa-field">
+            <label for="saDept">Department</label>
+            <select id="saDept" name="dept" class="sa-select">
+                <option value="">All departments</option>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d" @(d == Model.Department ? "selected" : "")>@d</option>
+                }
+            </select>
+        </div>
+
+        <div class="sa-field">
+            <label for="saSize">Rows per page</label>
+            <select id="saSize" name="size" class="sa-select">
+                @foreach (var n in EmployeeAttendenceManagmentSystem.Models.ViewModels.AllAttendanceVm.PageSizes)
+                {
+                    <option value="@n" @(n == Model.PageSize ? "selected" : "")>@n</option>
+                }
+            </select>
+        </div>
+
+        <button type="submit" class="sa-btn">Search</button>
+        <a class="sa-btn ghost" href="@Url.Action("Attendance", "SuperAdminDashboard")">Clear</a>
+    </form>
+
+    <div class="sa-chips">
+        <a class="sa-chip @(Model.StatusFilter == "" ? "on" : "")" href="@statusUrl("")">All<b>@Model.Everyone</b></a>
+        <a class="sa-chip @(Model.StatusFilter == AttendanceStatus.Present ? "on" : "")" href="@statusUrl(AttendanceStatus.Present)">Present<b>@Model.Present</b></a>
+        <a class="sa-chip @(Model.StatusFilter == AttendanceStatus.Absent ? "on" : "")" href="@statusUrl(AttendanceStatus.Absent)">Absent<b>@Model.Absent</b></a>
+        <a class="sa-chip @(Model.StatusFilter == AttendanceStatus.WeeklyOff ? "on" : "")" href="@statusUrl(AttendanceStatus.WeeklyOff)">Weekly off<b>@Model.WeeklyOff</b></a>
+        <a class="sa-chip @(Model.StatusFilter == AttendanceStatus.NotMarked ? "on" : "")" href="@statusUrl(AttendanceStatus.NotMarked)">Not marked<b>@Model.NotMarked</b></a>
+    </div>
+
     @if (Model.Rows.Count == 0)
     {
-        <div class="empty">No employee matches these filters.</div>
+        <div class="sa-empty">No employee matches these filters.</div>
     }
     else
     {
-        <div class="table-wrap">
-            <table class="data-table">
+        <div class="sa-table-wrap">
+            <table class="sa-table">
                 <thead>
-                    <tr><th>Employee</th><th>Designation</th><th>Department</th><th>Status</th><th>In</th><th>Out</th><th>Hours</th><th></th></tr>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Designation</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th>In</th>
+                        <th>Out</th>
+                        <th>Hours</th>
+                        <th class="r">Month</th>
+                    </tr>
                 </thead>
                 <tbody>
                     @foreach (var r in Model.Rows)
                     {
                         <tr>
                             <td>
-                                <div class="person-cell">
-                                    <span class="avatar">@ini(r.Name)</span>
-                                    <div><div class="p-name">@r.Name</div><div class="p-sub">Emp. No @r.EmployeeNo</div></div>
+                                <div class="sa-person">
+                                    <span class="sa-avatar">@ini(r.Name)</span>
+                                    <div><div class="sa-pname">@r.Name</div><div class="sa-psub">Emp. No @r.EmployeeNo</div></div>
                                 </div>
                             </td>
                             <td>@r.Designation</td>
                             <td>@r.Department</td>
-                            <td><span class="badge b-@r.StatusClass">@r.Status</span></td>
-                            <td>@r.InText</td>
-                            <td>@r.OutText</td>
-                            <td>@r.HoursText</td>
-                            <td class="td-right"><a class="btn-small" href="@Url.Action("EmployeeMonthly", "SuperAdminDashboard", new { employeeNo = r.EmployeeNo })">Monthly</a></td>
+                            <td><span class="sa-badge @r.StatusClass">@r.Status</span></td>
+                            <td class="mono">@r.InText</td>
+                            <td class="mono">@r.OutText</td>
+                            <td class="mono">@r.HoursText</td>
+                            <td class="r"><a class="sa-btn ghost sm" href="@Url.Action("EmployeeMonthly", "SuperAdminDashboard", new { employeeNo = r.EmployeeNo })">View</a></td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
 
-        if (Model.TotalPages > 1)
-        {
-            <div class="panel-body">
-                <div class="sa-pager">
-                    @if (Model.Page > 1)
+        <div class="sa-pager">
+            <div class="sa-pager-info">Showing <strong>@Model.FirstItem</strong> to <strong>@Model.LastItem</strong> of <strong>@Model.TotalCount</strong> employees</div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <div class="sa-pages">
+                    <a class="sa-page @(Model.Page <= 1 ? "off" : "")" href="@pageUrl(Math.Max(1, Model.Page - 1))">&larr; Prev</a>
+                    @{ int last = 0; }
+                    @foreach (var p in pages)
                     {
-                        <a class="btn-small" href="@Url.Action("Attendance", "SuperAdminDashboard", new { date = dateText, q = Model.Query, dept = Model.Department, status = Model.StatusFilter, page = Model.Page - 1 })">&larr; Previous</a>
+                        if (last != 0 && p - last > 1)
+                        {
+                            <span class="sa-gap">&hellip;</span>
+                        }
+                        if (p == Model.Page)
+                        {
+                            <span class="sa-page cur" aria-current="page">@p</span>
+                        }
+                        else
+                        {
+                            <a class="sa-page" href="@pageUrl(p)">@p</a>
+                        }
+                        last = p;
                     }
-                    <span class="muted">Page @Model.Page of @Model.TotalPages</span>
-                    @if (Model.Page < Model.TotalPages)
-                    {
-                        <a class="btn-small" href="@Url.Action("Attendance", "SuperAdminDashboard", new { date = dateText, q = Model.Query, dept = Model.Department, status = Model.StatusFilter, page = Model.Page + 1 })">Next &rarr;</a>
-                    }
+                    <a class="sa-page @(Model.Page >= Model.TotalPages ? "off" : "")" href="@pageUrl(Math.Min(Model.TotalPages, Model.Page + 1))">Next &rarr;</a>
                 </div>
-            </div>
-        }
+            }
+        </div>
     }
 </section>
+
+<script>
+    (function () {
+        var form = document.getElementById('saFilter');
+        var q = document.getElementById('saQ');
+        var timer;
+
+        // search while typing (waits for a short pause), always from page 1
+        q.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(function () { form.submit(); }, 450);
+        });
+
+        // date, department and rows-per-page apply as soon as they change
+        ['saDate', 'saDept', 'saSize'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) { el.addEventListener('change', function () { form.submit(); }); }
+        });
+
+        // after the page reloads keep the cursor at the end of the search text
+        if (q.value) {
+            q.focus();
+            var v = q.value;
+            q.value = '';
+            q.value = v;
+        }
+    })();
+</script>

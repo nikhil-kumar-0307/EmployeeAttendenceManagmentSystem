@@ -1,0 +1,113 @@
+﻿@model EmployeeAttendenceManagmentSystem.Models.ViewModels.AssignmentsVm
+@{
+    Layout = "~/Views/Shared/_SuperAdminLayout.cshtml";
+    ViewBag.Title = "Assign subordinates";
+    ViewBag.Crumb = "Assign subordinates";
+    Func<string, string> ini = n => string.IsNullOrWhiteSpace(n) ? "?" : n.Trim().Substring(0, 1).ToUpper();
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success" role="status">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error" role="alert">@TempData["Error"]</div>
+}
+
+<div class="sa-page-head">
+    <div>
+        <h2>Assign subordinates</h2>
+        <p>Find a manager, then choose the employees who report to them.</p>
+    </div>
+</div>
+
+<section class="sa-card">
+    <div class="sa-card-head"><h3>Find a manager</h3></div>
+    <form method="get" action="@Url.Action("Assignments", "SuperAdminDashboard")" class="sa-toolbar" autocomplete="off">
+        <div class="sa-field grow">
+            <div class="sa-search">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                <input type="search" name="q" value="@Model.Query" class="sa-input" placeholder="Search by name, employee number or department" />
+            </div>
+        </div>
+        <button type="submit" class="sa-btn">Search</button>
+        @if (Model.Query.Length > 0)
+        {
+            <a class="sa-btn ghost" href="@Url.Action("Assignments", "SuperAdminDashboard")">Clear</a>
+        }
+    </form>
+</section>
+
+@if (Model.Query.Length > 0)
+{
+    <section class="sa-card">
+        <div class="sa-card-head"><h3>Search results</h3><span class="sa-count">@Model.Results.Count</span></div>
+        @if (Model.Results.Count == 0)
+        {
+            <div class="sa-empty">No employee matches "@Model.Query".</div>
+        }
+        else
+        {
+            <div class="sa-table-wrap">
+                <table class="sa-table">
+                    <thead>
+                        <tr><th>Employee</th><th>Designation</th><th>Department</th><th>Team</th><th class="r">Action</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Results)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="sa-person">
+                                        <span class="sa-avatar">@ini(r.Name)</span>
+                                        <div><div class="sa-pname">@r.Name</div><div class="sa-psub">Emp. No @r.EmployeeNo</div></div>
+                                    </div>
+                                </td>
+                                <td>@r.Designation</td>
+                                <td>@r.Department</td>
+                                <td>@(r.TeamSize > 0 ? r.TeamSize + (r.TeamSize == 1 ? " employee" : " employees") : "-")</td>
+                                <td class="r"><a class="sa-btn sm" href="@Url.Action("Manage", "SuperAdminDashboard", new { managerNo = r.EmployeeNo, q = Model.Query })">Manage team</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+<section class="sa-card">
+    <div class="sa-card-head"><h3>Managers with a team</h3><span class="sa-count">@Model.Managers.Count</span></div>
+    @if (Model.Managers.Count == 0)
+    {
+        <div class="sa-empty">No manager has a team yet. Search for a manager above to start.</div>
+    }
+    else
+    {
+        <div class="sa-table-wrap">
+            <table class="sa-table">
+                <thead>
+                    <tr><th>Manager</th><th>Designation</th><th>Department</th><th>Team size</th><th class="r">Action</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in Model.Managers)
+                    {
+                        <tr>
+                            <td>
+                                <div class="sa-person">
+                                    <span class="sa-avatar">@ini(m.Name)</span>
+                                    <div><div class="sa-pname">@m.Name</div><div class="sa-psub">Emp. No @m.EmployeeNo</div></div>
+                                </div>
+                            </td>
+                            <td>@m.Designation</td>
+                            <td>@m.Department</td>
+                            <td><span class="sa-pill">@m.TeamSize @(m.TeamSize == 1 ? "employee" : "employees")</span></td>
+                            <td class="r"><a class="sa-btn ghost sm" href="@Url.Action("Manage", "SuperAdminDashboard", new { managerNo = m.EmployeeNo })">Manage team</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

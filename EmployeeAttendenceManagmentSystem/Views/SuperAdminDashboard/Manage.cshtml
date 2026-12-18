@@ -1,0 +1,151 @@
+﻿@model EmployeeAttendenceManagmentSystem.Models.ViewModels.ManageTeamVm
+@{
+    Layout = "~/Views/Shared/_SuperAdminLayout.cshtml";
+    ViewBag.Title = "Manage team";
+    ViewBag.Crumb = "Assign subordinates";
+    Func<string, string> ini = n => string.IsNullOrWhiteSpace(n) ? "?" : n.Trim().Substring(0, 1).ToUpper();
+    var sub = string.Join(" | ", new[] { Model.Manager.Designation, Model.Manager.Department }.Where(x => !string.IsNullOrEmpty(x)));
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success" role="status">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error" role="alert">@TempData["Error"]</div>
+}
+
+<a class="sa-back" href="@Url.Action("Assignments", "SuperAdminDashboard")">&larr; Back to assign subordinates</a>
+
+<section class="sa-card">
+    <div class="sa-profile">
+        <span class="sa-avatar lg">@ini(Model.Manager.Name)</span>
+        <div>
+            <span class="sa-pill">Manager</span>
+            <h2>@Model.Manager.Name</h2>
+            <div class="meta">Emp. No @Model.Manager.EmployeeNo@(sub.Length > 0 ? " | " + sub : "")</div>
+        </div>
+        <div class="sa-teamcount"><b>@Model.Team.Count</b><span>in team</span></div>
+    </div>
+</section>
+
+<section class="sa-card">
+    <div class="sa-card-head"><h3>Add employees to this team</h3></div>
+    <form method="get" action="@Url.Action("Manage", "SuperAdminDashboard")" class="sa-toolbar" autocomplete="off">
+        <input type="hidden" name="managerNo" value="@Model.Manager.EmployeeNo" />
+        <div class="sa-field grow">
+            <div class="sa-search">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                <input type="search" name="q" value="@Model.Query" class="sa-input" placeholder="Search by name, employee number or department" />
+            </div>
+        </div>
+        <button type="submit" class="sa-btn">Search</button>
+    </form>
+
+    @if (Model.Query.Length > 0)
+    {
+        if (Model.Results.Count == 0)
+        {
+            <div class="sa-empty">No employee matches "@Model.Query".</div>
+        }
+        else
+        {
+            <div class="sa-table-wrap">
+                <table class="sa-table">
+                    <thead>
+                        <tr><th>Employee</th><th>Designation</th><th>Department</th><th>Also reports to</th><th class="r">Action</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Results)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="sa-person">
+                                        <span class="sa-avatar">@ini(r.Name)</span>
+                                        <div><div class="sa-pname">@r.Name</div><div class="sa-psub">Emp. No @r.EmployeeNo</div></div>
+                                    </div>
+                                </td>
+                                <td>@r.Designation</td>
+                                <td>@r.Department</td>
+                                <td>
+                                    @if (r.OtherManagers != null && r.OtherManagers.Count > 0)
+                                    {
+                                        foreach (var om in r.OtherManagers)
+                                        {
+                                            <span class="sa-pill gray">@om.Name</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="sa-muted">-</span>
+                                    }
+                                </td>
+                                <td class="r">
+                                    @if (r.IsInThisTeam)
+                                    {
+                                        <span class="sa-badge active">In this team</span>
+                                    }
+                                    else
+                                    {
+                                        using (Html.BeginForm("AddMember", "SuperAdminDashboard", FormMethod.Post, new { @class = "sa-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="managerNo" value="@Model.Manager.EmployeeNo" />
+                                            <input type="hidden" name="employeeNo" value="@r.EmployeeNo" />
+                                            <input type="hidden" name="q" value="@Model.Query" />
+                                            <button type="submit" class="sa-btn sm">Add</button>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</section>
+
+<section class="sa-card">
+    <div class="sa-card-head"><h3>Current team</h3><span class="sa-count">@Model.Team.Count</span></div>
+    @if (Model.Team.Count == 0)
+    {
+        <div class="sa-empty">No subordinates yet. Search above and add employees.</div>
+    }
+    else
+    {
+        <div class="sa-table-wrap">
+            <table class="sa-table">
+                <thead>
+                    <tr><th>Employee</th><th>Designation</th><th>Department</th><th class="r">Action</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Team)
+                    {
+                        <tr>
+                            <td>
+                                <div class="sa-person">
+                                    <span class="sa-avatar">@ini(p.Name)</span>
+                                    <div><div class="sa-pname">@p.Name</div><div class="sa-psub">Emp. No @p.EmployeeNo</div></div>
+                                </div>
+                            </td>
+                            <td>@p.Designation</td>
+                            <td>@p.Department</td>
+                            <td class="r">
+                                @using (Html.BeginForm("RemoveMember", "SuperAdminDashboard", FormMethod.Post, new { @class = "sa-inline" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="managerNo" value="@Model.Manager.EmployeeNo" />
+                                    <input type="hidden" name="employeeNo" value="@p.EmployeeNo" />
+                                    <input type="hidden" name="q" value="@Model.Query" />
+                                    <button type="submit" class="sa-btn danger sm" onclick="return confirm('Remove this employee from the team?');">Remove</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

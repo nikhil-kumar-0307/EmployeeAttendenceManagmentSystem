@@ -1,0 +1,124 @@
+﻿@{
+    var fullName = Session["FullName"] as string;
+    var code = Session["EmployeeCode"] as string;
+    var isViewer = (Session["Role"] as string) == "Viewer";   // read-only login: attendance pages only
+    var initial = string.IsNullOrWhiteSpace(fullName) ? "?" : fullName.Trim().Substring(0, 1).ToUpper();
+
+    var controller = (string)ViewContext.RouteData.Values["controller"];
+    var action = (string)ViewContext.RouteData.Values["action"];
+    var pageTitle = (ViewBag.Crumb as string) ?? (ViewBag.Title as string) ?? "Dashboard";
+
+    // Sidebar menu. Icon = inner SVG markup (24x24 viewBox).
+    var groups = new[]
+    {
+        new { Heading = "Overview", Items = new[] {
+            new { Label = "Dashboard", Controller = "SuperAdminDashboard", Action = "Index", Match = new[] { "Index" },
+                  Icon = "<rect x='3' y='3' width='7' height='9' rx='1'/><rect x='14' y='3' width='7' height='5' rx='1'/><rect x='14' y='12' width='7' height='9' rx='1'/><rect x='3' y='16' width='7' height='5' rx='1'/>" },
+            new { Label = "All attendance", Controller = "SuperAdminDashboard", Action = "Attendance", Match = new[] { "Attendance", "EmployeeMonthly" },
+                  Icon = "<rect x='3' y='4' width='18' height='18' rx='2'/><line x1='16' y1='2' x2='16' y2='6'/><line x1='8' y1='2' x2='8' y2='6'/><line x1='3' y1='10' x2='21' y2='10'/><polyline points='9 16 11 18 15 14'/>" }
+        } },
+        new { Heading = "Organisation", Items = new[] {
+            new { Label = "Assign subordinates", Controller = "SuperAdminDashboard", Action = "Assignments", Match = new[] { "Assignments", "Manage", "AddMember", "RemoveMember" },
+                    Icon = "<path d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M23 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/>" },
+            new { Label = "Reset passwords", Controller = "SuperAdminDashboard", Action = "ResetPasswords", Match = new[] { "ResetPasswords", "ResetPassword" },
+                    Icon = "<circle cx='7.5' cy='15.5' r='4.5'/><path d='M10.7 12.3 21 2'/><path d='M16 7l3 3'/>" }
+        } },
+        new { Heading = "Administration", Items = new[] {
+            new { Label = "Admin accounts", Controller = "SuperAdminDashboard", Action = "Admins", Match = new[] { "Admins", "AddAdmin", "ToggleAdmin", "ResetAdminPassword" },
+                  Icon = "<path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/><polyline points='9 12 11 14 15 10'/>" }
+        } }
+    };
+
+    // A Viewer only sees "All attendance"
+    var navGroups = groups
+        .Select(g => new { g.Heading, Items = g.Items.Where(t => !isViewer || t.Action == "Attendance").ToArray() })
+        .Where(g => g.Items.Length > 0)
+        .ToList();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewBag.Title | @(isViewer ? "Attendance viewer" : "Super admin") | Employee Attendance Management System</title>
+    <link href="~/Content/portal.css" rel="stylesheet" />
+    <link href="~/Content/superadmin.css" rel="stylesheet" />
+</head>
+<body class="sa-shell">
+
+    <input type="checkbox" id="saNavToggle" class="sa-nav-toggle" aria-hidden="true" tabindex="-1" />
+
+    <!-- ===== Sidebar ===== -->
+    <aside class="sa-side" aria-label="Navigation">
+        <div class="sa-brand">
+            <span class="sa-brand-logo"><img src="~/Content/images/ntpc-logo.png" alt="NTPC" /></span>
+            <div class="sa-brand-text">
+                <strong>KSTPS Attendance</strong>
+                <span>@(isViewer ? "Attendance viewer" : "Super admin console")</span>
+            </div>
+        </div>
+
+        <nav class="sa-nav">
+            @foreach (var g in navGroups)
+            {
+                <div class="sa-nav-heading">@g.Heading</div>
+                foreach (var t in g.Items)
+                {
+                    var active = t.Controller == controller && Array.IndexOf(t.Match, action) >= 0;
+                    <a class="sa-nav-link @(active ? "active" : "")" href="@Url.Action(t.Action, t.Controller)" @(active ? "aria-current=page" : "")>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">@Html.Raw(t.Icon)</svg>
+                        <span>@t.Label</span>
+                    </a>
+                }
+            }
+        </nav>
+
+        <div class="sa-user">
+            <div class="sa-user-card">
+                <span class="sa-user-avatar" aria-hidden="true">@initial</span>
+                <div>
+                    <div class="sa-user-name">@fullName</div>
+                    <div class="sa-user-meta">Admin ID @code</div>
+                </div>
+            </div>
+            <div class="sa-user-actions">
+                <a class="sa-side-btn" href="@Url.Action("ChangePassword", "SuperAdminDashboard")">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                    Password
+                </a>
+                @using (Html.BeginForm("Logout", "Account", FormMethod.Post, new { @class = "sa-signout" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="sa-side-btn">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+                        Sign out
+                    </button>
+                }
+            </div>
+        </div>
+    </aside>
+    <label for="saNavToggle" class="sa-scrim" aria-hidden="true"></label>
+
+    <!-- ===== Main ===== -->
+    <div class="sa-main">
+        <header class="sa-top">
+            <div class="sa-top-left">
+                <label for="saNavToggle" class="sa-burger" aria-label="Open menu">
+                    <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
+                </label>
+                <h1>@pageTitle</h1>
+            </div>
+            <div class="sa-top-right">
+                <span class="sa-date">@DateTime.Now.ToString("dddd, dd MMM yyyy")</span>
+                <span class="sa-role-pill">@(isViewer ? "Viewer" : "Super admin")</span>
+            </div>
+        </header>
+
+        <main class="sa-content">
+            @RenderBody()
+        </main>
+
+        <footer class="sa-footer">&copy; @DateTime.Now.Year NTPC Kahalgaon. All rights reserved.</footer>
+    </div>
+</body>
+</html>
